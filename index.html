@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'none'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none';">
+  <title>PromptLayer Offline Export Viewer &amp; API Key Leak Scanner</title>
+  <meta name="description" content="Inspect your PromptLayer shutdown export 100% offline. Scan for leaked OpenAI/Anthropic/Gemini API keys, redact secrets, and convert to Git, Opik, or Langfuse.">
+  <link rel="canonical" href="https://tlf2232003-lgtm.github.io/promptlayer-offline-migrator/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="PromptLayer Export Rescue — 100% Offline Viewer, Key Leak Scanner &amp; Migrator">
+  <meta property="og:description" content="Don't upload a breached PromptLayer export to another SaaS. Inspect prompts, scan exposed API keys, redact secrets, and migrate to Git, Opik, or Langfuse locally in your browser.">
+  <meta property="og:url" content="https://tlf2232003-lgtm.github.io/promptlayer-offline-migrator/">
+  <meta property="og:image" content="https://tlf2232003-lgtm.github.io/promptlayer-offline-migrator/assets/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="PromptLayer Export Rescue — 100% Offline Key Scanner &amp; Migrator">
+  <meta name="twitter:description" content="Inspect PromptLayer ZIP/JSON/CSV exports offline (CSP connect-src 'none'), find leaked API keys, and export to Git, Opik, or Langfuse.">
+  <meta name="twitter:image" content="https://tlf2232003-lgtm.github.io/promptlayer-offline-migrator/assets/og-image.png">
+  <link rel="stylesheet" href="./assets/styles.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "PromptLayer Export Rescue",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Web Browser (100% Offline)",
+    "description": "Zero-upload browser tool to inspect PromptLayer shutdown exports, scan and redact exposed API keys, and migrate prompts and datasets to Git, Comet Opik, or Langfuse.",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "How can I verify that my PromptLayer export never leaves my browser?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "This page enforces a strict Content Security Policy header with connect-src 'none' and loads zero external scripts or fonts. Open your browser DevTools Network tab—even while dropping a ZIP or JSON export, zero bytes are sent over the network, and you can disconnect Wi-Fi before loading files."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Which exposed API keys and secrets does the scanner detect?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "It scans all parsed prompts, datasets, logs, and raw text for OpenAI (sk-, sk-proj-), Anthropic (sk-ant-), Google/Gemini (AIza), OpenRouter (sk-or-v1-), Groq (gsk_), HuggingFace (hf_), xAI (xai-), Perplexity (pplx-), AWS (AKIA), GitHub tokens, and generic Bearer or API key headers."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What migration targets are supported?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "You can export sanitized prompts and datasets directly to a Git-ready Markdown + YAML frontmatter ZIP bundle, Comet Opik-compatible JSON, or Langfuse-compatible JSON and CSV."
+        }
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-name">PromptLayer Export Rescue</span>
+        <span class="pill pill-safe">CSP: connect-src 'none'</span>
+      </div>
+      <nav class="nav">
+        <a href="#workspace">Workspace</a>
+        <a href="#pro">Pro ($19)</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="alert-banner">
+        <strong>Dec 2026 PromptLayer Shutdown Notice:</strong> After the Dec 18–19 API key breach and Dec 22 permanent shutdown, don't upload your export archive to another third-party SaaS. Inspect, scrub leaked keys, and convert locally.
+      </div>
+      <h1>Don't Upload Your Breached PromptLayer Export to Another SaaS.</h1>
+      <p class="hero-sub">Drop your PromptLayer <code>.zip</code>, <code>.json</code>, <code>.jsonl</code>, or <code>.csv</code> export directly into your browser. Zero uploads, zero external scripts, enforced by <code>connect-src 'none'</code>.</p>
+
+      <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Drop PromptLayer export files here or click to browse">
+        <input id="file-input" type="file" multiple accept=".zip,.json,.jsonl,.csv,.txt" hidden>
+        <div class="dropzone-icon" aria-hidden="true">LOCK</div>
+        <div class="dropzone-title">Drop PromptLayer <code>.zip</code>, <code>.json</code>, <code>.jsonl</code>, or <code>.csv</code> files here</div>
+        <div class="dropzone-hint">Or click to select files from disk &bull; Disconnect Wi-Fi anytime to verify offline mode</div>
+        <div class="dropzone-actions">
+          <button id="btn-browse" type="button" class="btn btn-primary">Choose Export Files</button>
+          <button id="btn-sample" type="button" class="btn btn-secondary">Load Sample Breached Export</button>
+          <button id="btn-clear" type="button" class="btn btn-ghost hidden">Clear Loaded Data</button>
+        </div>
+        <div id="status-line" class="status-line">Ready. Waiting for local files.</div>
+      </div>
+
+      <div class="trust-grid">
+        <div class="trust-item"><strong>Zero Network I/O</strong><span>Strict <code>connect-src 'none'</code> blocks all outbound fetch/XHR.</span></div>
+        <div class="trust-item"><strong>13+ Secret Patterns</strong><span>Finds OpenAI, Anthropic, Gemini, AWS, Bearer &amp; custom keys.</span></div>
+        <div class="trust-item"><strong>3 Migration Formats</strong><span>One-click export to Git MD/YAML ZIP, Opik JSON, Langfuse JSON/CSV.</span></div>
+      </div>
+    </section>
+
+    <section id="workspace" class="workspace hidden">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-label">Files Parsed</span>
+          <strong id="kpi-files" class="kpi-value">0</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Prompts &amp; Versions</span>
+          <strong id="kpi-prompts" class="kpi-value">0</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Dataset Rows</span>
+          <strong id="kpi-datasets" class="kpi-value">0</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Logs / Traces</span>
+          <strong id="kpi-logs" class="kpi-value">0</strong>
+        </div>
+        <div id="kpi-secrets-card" class="kpi-card kpi-danger">
+          <span class="kpi-label">Exposed API Keys</span>
+          <strong id="kpi-secrets" class="kpi-value">0</strong>
+        </div>
+      </div>
+
+      <div id="free-limit-banner" class="limit-banner hidden">
+        <div>
+          <strong>Free Tier Active:</strong> Full leak count is always shown. Inspector preview &amp; exports include the first <strong>25 records</strong> per category.
+        </div>
+        <a href="#pro" class="btn btn-primary btn-sm">Unlock Unlimited ($19)</a>
+      </div>
+
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-tab="scanner" role="tab" aria-selected="true">1. Secret Leak Scanner <span id="badge-secrets" class="badge badge-danger">0</span></button>
+        <button class="tab" data-tab="inspector" role="tab" aria-selected="false">2. Export Inspector <span id="badge-records" class="badge">0</span></button>
+        <button class="tab" data-tab="migrate" role="tab" aria-selected="false">3. Migrate (Git / Opik / Langfuse)</button>
+      </div>
+
+      <!-- TAB 1: SECRET SCANNER -->
+      <div id="panel-scanner" class="panel active">
+        <div class="panel-header">
+          <div>
+            <h2>Exposed API Keys &amp; Revocation Checklist</h2>
+            <p class="muted">Every matched secret across prompts, datasets, logs, and raw files. Rotate these keys immediately at each provider.</p>
+          </div>
+          <div class="panel-actions">
+            <button id="btn-dl-revoke-csv" type="button" class="btn btn-secondary btn-sm">Download Checklist (CSV)</button>
+            <button id="btn-dl-revoke-md" type="button" class="btn btn-secondary btn-sm">Download Checklist (MD)</button>
+            <button id="btn-dl-redacted-json" type="button" class="btn btn-primary btn-sm">Download Redacted JSON</button>
+          </div>
+        </div>
+        <div id="secrets-empty" class="empty-state hidden">
+          No hardcoded API keys or Bearer tokens matched in the loaded files.
+        </div>
+        <div class="table-wrap">
+          <table id="secrets-table" class="data-table">
+            <thead>
+              <tr>
+                <th>Provider</th>
+                <th>Severity</th>
+                <th>Masked Secret</th>
+                <th>Location</th>
+                <th>Revoke Console</th>
+              </tr>
+            </thead>
+            <tbody id="secrets-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 2: EXPORT INSPECTOR -->
+      <div id="panel-inspector" class="panel">
+        <div class="panel-header">
+          <div class="subtabs">
+            <button class="subtab active" data-subtab="prompts">Prompts (<span id="count-prompts">0</span>)</button>
+            <button class="subtab" data-subtab="datasets">Datasets (<span id="count-datasets">0</span>)</button>
+            <button class="subtab" data-subtab="logs">Logs (<span id="count-logs">0</span>)</button>
+          </div>
+          <div class="inspector-controls">
+            <input id="search-input" type="search" class="input" placeholder="Filter by name, model, or text...">
+            <label class="checkbox-label">
+              <input id="toggle-mask" type="checkbox" checked>
+              <span>Mask detected keys</span>
+            </label>
+          </div>
+        </div>
+        <div id="inspector-list" class="record-list"></div>
+      </div>
+
+      <!-- TAB 3: MIGRATION EXPORTERS -->
+      <div id="panel-migrate" class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Offline Migration Exporters</h2>
+            <p class="muted">Convert your parsed PromptLayer data into open, vendor-neutral formats locally.</p>
+          </div>
+          <label class="checkbox-label highlight-toggle">
+            <input id="toggle-export-redact" type="checkbox" checked>
+            <span><strong>Auto-redact all detected API keys before export</strong> (Recommended)</span>
+          </label>
+        </div>
+
+        <div class="export-grid">
+          <article class="export-card">
+            <div class="export-tag">Version Control</div>
+            <h3>Git-Ready Markdown + YAML Bundle</h3>
+            <p>Exports every prompt version as a clean <code>prompts/&lt;name&gt;-v&lt;ver&gt;.md</code> file with YAML frontmatter plus a <code>README.md</code> inside one local <code>.zip</code> archive.</p>
+            <button id="btn-export-git" type="button" class="btn btn-primary">Download Git Bundle (.zip)</button>
+          </article>
+
+          <article class="export-card">
+            <div class="export-tag">Comet Opik</div>
+            <h3>Opik-Compatible JSON</h3>
+            <p>Clean JSON structured for Comet Opik prompt library and dataset imports, without needing to run Python scripts on unredacted dumps.</p>
+            <div class="btn-row">
+              <button id="btn-export-opik-prompts" type="button" class="btn btn-primary">Prompts JSON</button>
+              <button id="btn-export-opik-datasets" type="button" class="btn btn-secondary">Datasets JSON</button>
+            </div>
+            <a id="link-opik" class="inline-link" href="https://www.comet.com/site/products/opik/" target="_blank" rel="noopener noreferrer">Open Comet Opik Docs &rarr;</a>
+          </article>
+
+          <article class="export-card">
+            <div class="export-tag">Langfuse</div>
+            <h3>Langfuse JSON &amp; Dataset CSV</h3>
+            <p>Maps PromptLayer templates to Langfuse <code>text</code>/<code>chat</code> prompt schema (<code>name</code>, <code>prompt</code>, <code>config</code>, <code>labels</code>) and exports datasets to Langfuse CSV.</p>
+            <div class="btn-row">
+              <button id="btn-export-langfuse-json" type="button" class="btn btn-primary">Prompts JSON</button>
+              <button id="btn-export-langfuse-csv" type="button" class="btn btn-secondary">Dataset CSV</button>
+            </div>
+            <a id="link-langfuse" class="inline-link" href="https://langfuse.com/docs/prompts/get-started" target="_blank" rel="noopener noreferrer">Open Langfuse Docs &rarr;</a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="pro" class="pro-section">
+      <div class="pro-card">
+        <div class="pro-copy">
+          <span class="pill pill-accent">One-Time Purchase &bull; No Subscription</span>
+          <h2>Need Unlimited Records &amp; Bulk Multi-Archive Migration?</h2>
+          <p>Free mode inspects and exports the first 25 records per category and always displays your full leaked-key count. Upgrade once for full-scale team exports.</p>
+          <ul class="pro-list">
+            <li>Unlimited prompts, versions, dataset rows, and request logs</li>
+            <li>Bulk multi-ZIP scrubbing &amp; complete redacted JSON/ZIP downloads</li>
+            <li>Full Git Markdown/YAML, Opik JSON, and Langfuse JSON/CSV exports</li>
+            <li>Includes standalone single-file offline HTML bundle for air-gapped security teams</li>
+          </ul>
+        </div>
+        <div class="pro-cta-box">
+          <div class="price-tag">$19 <span>one-time</span></div>
+          <a id="link-pro-pack" href="https://soldevtools.sell.app/" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-block">Unlock Unlimited Pro ($19 One-Time) &rarr;</a>
+          <div class="unlock-box">
+            <label for="pro-key-input">Already have a Pro unlock code?</label>
+            <div class="unlock-row">
+              <input id="pro-key-input" type="text" class="input" placeholder="PLER-PRO-XXXX">
+              <button id="btn-unlock-pro" type="button" class="btn btn-secondary btn-sm">Unlock</button>
+            </div>
+            <div id="pro-status" class="muted small"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="faq" class="faq-section">
+      <h2>Frequently Asked Questions</h2>
+      <div class="faq-grid">
+        <div class="faq-item">
+          <h3>How do I prove zero bytes leave my machine?</h3>
+          <p>Inspect the page head: <code>Content-Security-Policy: connect-src 'none'</code>. The browser itself blocks every <code>fetch</code>, <code>XHR</code>, or WebSocket request. You can also turn off Wi-Fi after loading the page and run every scan and export offline.</p>
+        </div>
+        <div class="faq-item">
+          <h3>Which PromptLayer export formats are supported?</h3>
+          <p>Drop the full <code>.zip</code> archive from PromptLayer's export form, or individual <code>.json</code>, <code>.jsonl</code>, and <code>.csv</code> files for prompt templates, version histories, datasets, and request logs.</p>
+        </div>
+        <div class="faq-item">
+          <h3>Does redaction modify my original files on disk?</h3>
+          <p>No. Your original files are only read in browser memory. Sanitized exports are generated as brand-new local downloads with secrets replaced by <code>[REDACTED_&lt;PROVIDER&gt;_KEY]</code>.</p>
+        </div>
+        <div class="faq-item">
+          <h3>Should I still rotate keys that don't show up in the scanner?</h3>
+          <p>Yes. PromptLayer's Dec 2026 breach compromised stored third-party provider keys on their servers. Rotate every AI provider key ever linked to your PromptLayer workspace, and use this scanner to catch any extra keys hardcoded inside prompt templates or logs.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>PromptLayer Export Rescue &bull; Independent offline migration utility (not affiliated with PromptLayer).</span>
+      <span>100% client-side &bull; CSP <code>connect-src 'none'</code></span>
+    </div>
+  </footer>
+
+  <script src="./assets/affiliates.js"></script>
+  <script src="./assets/rescue.js"></script>
+</body>
+</html>
