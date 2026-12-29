@@ -602,17 +602,13 @@
     findings: [],
     activeTab: 'scanner',
     activeSubtab: 'prompts',
-    isPro: false
+    isPro: (typeof window !== "undefined" && !!window.PROMPTLAYER_OFFLINE_MIGRATOR_CONFIG && window.PROMPTLAYER_OFFLINE_MIGRATOR_CONFIG.offlinePro === true)
   };
 
   function $(id) { return document.getElementById(id); }
 
   function applyAffiliates() {
     const aff = global.AFFILIATES || {};
-    if (aff.pro_pack && $('link-pro-pack')) {
-      $('link-pro-pack').href = aff.pro_pack.url;
-      $('link-pro-pack').textContent = aff.pro_pack.cta;
-    }
     if (aff.opik && $('link-opik')) {
       $('link-opik').href = aff.opik.url;
       $('link-opik').textContent = aff.opik.cta;
@@ -900,18 +896,39 @@
       downloadBlob('langfuse-dataset.csv', csv, 'text/csv;charset=utf-8');
     });
 
-    $('btn-unlock-pro').addEventListener('click', () => {
-      const code = ($('pro-key-input').value || '').trim().toUpperCase();
-      if (/^PLER-PRO-[A-Z0-9]{4,}$/.test(code)) {
-        state.isPro = true;
-        $('pro-status').textContent = 'Pro unlocked locally! Unlimited records & exports enabled.';
-        if (state.filesCount > 0) renderAll();
-      } else {
-        $('pro-status').textContent = 'Invalid format. Expected PLER-PRO-XXXX from your SellApp receipt.';
-      }
-    });
   }
 
   applyAffiliates();
   bindEvents();
 })(typeof window !== 'undefined' ? window : globalThis);
+
+;(function () {
+  function renderProPurchase() {
+    var cfg = window.PROMPTLAYER_OFFLINE_MIGRATOR_CONFIG || {};
+    var box = document.getElementById("pro-purchase");
+    if (!box) return;
+    var price = cfg.proPriceLabel || ("$" + (cfg.proPriceUsd || cfg.priceUsd));
+    if (!/one[ -]?time/i.test(price)) price += " one-time";
+    document.getElementById("pro-purchase-price").textContent = price;
+    var target = document.getElementById("pro-checkout");
+    target.textContent = "";
+    var url = typeof cfg.checkoutUrl === "string" ? cfg.checkoutUrl.trim() : "";
+    if (url && /^https:\/\//i.test(url)) {
+      var link = document.createElement("a");
+      link.id = "pro-get-link";
+      link.className = "btn";
+      link.href = url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = "Get Pro";
+      target.appendChild(link);
+    } else {
+      target.textContent = "Coming soon on SellApp";
+    }
+    if (cfg.offlinePro === true) {
+      target.textContent = "You are using the Pro offline package.";
+    }
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", renderProPurchase);
+  else renderProPurchase();
+})();
